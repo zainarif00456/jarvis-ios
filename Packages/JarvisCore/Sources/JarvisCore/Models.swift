@@ -169,6 +169,7 @@ public struct AgentsStatus: Codable, Equatable, Sendable {
         public var key: String
         public var name: String?
         public var role: String?
+        public var language: String?     // "en", or "ur" for Karen (she speaks Urdu)
         public var available: Bool?
         public var detail: String?
         public var warm: Bool?

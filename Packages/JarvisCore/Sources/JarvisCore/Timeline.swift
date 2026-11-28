@@ -8,7 +8,7 @@ public struct TimelineEntry: Identifiable, Equatable, Sendable {
     public var id: String
     public var kind: Kind
     public var name: String
-    public var persona: String          // jarvis | friday | edith | veronica | you
+    public var persona: String          // jarvis | friday | edith | veronica | karen | you
     public var text: String
     public var ts: Date?
     public var turn: String?

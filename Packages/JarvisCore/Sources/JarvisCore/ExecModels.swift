@@ -5,7 +5,7 @@ import Foundation
 /// into a small closed set the UI can draw natively, with a generic key/value fallback for anything new.
 public struct ExecStart: Equatable, Sendable {
     public var id: String
-    public var who: String          // jarvis | friday | edith | veronica | owner
+    public var who: String          // jarvis | friday | edith | veronica | karen | owner
     public var kind: String         // shell | read | write | edit | list | search | fetch | analyze | agent | tool
     public var title: String
     public var parent: String?

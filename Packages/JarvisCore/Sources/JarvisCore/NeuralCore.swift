@@ -136,10 +136,15 @@ public enum NeuralShader {
             func q(_ v: Float) -> Float { floor(v * 6 + 0.5) / 6 * 0.95 }
             return Vec3(q(d.x) + (r1 - 0.5) * 0.02, q(d.y) + (r2 - 0.5) * 0.02, q(d.z) + (r3 - 0.5) * 0.02)
         }
-        let rad = pow(r0, 0.6) * 0.92                    // Veronica: three spiral arms
-        let ang = rad * 5.2 + floor(fract(r0 * 7) * 3) * 2.0944 + u.time * 0.35
-        let k = 0.16 - rad * 0.08
-        return Vec3(cos(ang) * rad + (r3 - 0.5) * k, (r2 - 0.5) * 0.08 + (r2 - 0.5) * k, sin(ang) * rad + (r1 - 0.5) * k)
+        if sig < 3.5 {                                   // Veronica: three spiral arms
+            let rad = pow(r0, 0.6) * 0.92
+            let ang = rad * 5.2 + floor(fract(r0 * 7) * 3) * 2.0944 + u.time * 0.35
+            let k = 0.16 - rad * 0.08
+            return Vec3(cos(ang) * rad + (r3 - 0.5) * k, (r2 - 0.5) * 0.08 + (r2 - 0.5) * k, sin(ang) * rad + (r1 - 0.5) * k)
+        }
+        let phi = atan2(base.z, base.x) + u.time * 0.12  // Karen: a rosette of five petals
+        let petal = 0.55 + 0.45 * pow(abs(cos(2.5 * phi)), 0.8)
+        return Vec3(base.x * petal + (r1 - 0.5) * 0.03, base.y * 0.6 + (r2 - 0.5) * 0.03, base.z * petal + (r3 - 0.5) * 0.03)
     }
 
     static func shapeOf(_ sig: Float, _ p: CoreParticle, _ u: CoreUniforms) -> Vec3 {

@@ -14,7 +14,7 @@ final class ProtocolTests: XCTestCase {
          "cameras":[{"id":"c1","name":"Door","state":"idle","has_video":true,"future_field":[1,2]}],
          "terminals":[{"id":"ab12","title":"zsh","cwd":"/home","closed":false,"busy":false,"cols":80,"rows":24}],
          "history":[{"id":"e1","seq":1,"ts":"2026-11-12T14:59:00Z","kind":"message","role":"user","name":"You","text":"hi"},{"id":7,"kind":"message","role":"assistant","text":"hello","agent":"jarvis","name":"Jarvis","tools":["a"]}],
-         "agents":{"enabled":true,"active":"jarvis","agents":[{"key":"friday","name":"Friday","available":true}]},
+         "agents":{"enabled":true,"active":"jarvis","agents":[{"key":"friday","name":"Friday","available":true},{"key":"karen","name":"Karen","language":"ur","available":true}]},
          "schedules":{"items":[{"id":"s1","title":"Backup","status":"active","next_text":"in 2h","trigger_text":"daily at 9"}],"scheduler":{"ok":true,"age_s":3,"tz":"Asia/Karachi"},"waiting":[]},
          "session":{"number":4,"since_seq":100},"busy":true}
         """
@@ -31,6 +31,7 @@ final class ProtocolTests: XCTestCase {
         XCTAssertEqual(w.history.count, 2)
         XCTAssertEqual(w.history[1].id, "7", "numeric ids are accepted")
         XCTAssertEqual(w.agents?.agents?.first?.key, "friday")
+        XCTAssertEqual(w.agents?.agents?.last?.language, "ur", "Karen is listed as an Urdu speaker")
         XCTAssertEqual(w.schedules?.items.first?.title, "Backup")
         XCTAssertEqual(w.schedules?.scheduler?.tz, "Asia/Karachi")
         XCTAssertEqual(w.sessionNumber, 4)

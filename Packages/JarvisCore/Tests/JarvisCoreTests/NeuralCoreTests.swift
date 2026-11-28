@@ -24,7 +24,7 @@ final class NeuralCoreTests: XCTestCase {
     func testParticlesStayNearTheCoreAndRotationPreservesLength() {
         let g = NeuralGeometry(tier: .lite)
         var u = CoreUniforms(); u.energy = 0.6; u.time = 3.3; u.listen = 1; u.waveR = 1; u.waveA = 0.9
-        for sig in [0, 1, 2, 3] {
+        for sig in [0, 1, 2, 3, 4] {
             u.sigA = Float(sig); u.sigB = Float(sig)
             for p in g.particles {
                 let v = NeuralShader.position(p, u)
@@ -89,5 +89,11 @@ final class NeuralCoreTests: XCTestCase {
     func testPersonas() {
         XCTAssertEqual(Persona.of("FRIDAY").key, "friday"); XCTAssertEqual(Persona.of(nil).key, "jarvis"); XCTAssertEqual(Persona.of("???").key, "jarvis")
         XCTAssertEqual(Persona.jarvis.color[0], 0x4c / 255.0, accuracy: 1e-9)
+    }
+    func testKarenIsOnTheTeamWithHerOwnColourAndShape() {
+        XCTAssertEqual(Persona.of("Karen").key, "karen"); XCTAssertEqual(Persona.of("karen").name, "Karen")
+        XCTAssertEqual(Persona.karen.signature, 4); XCTAssertTrue(Persona.team.contains(.karen))
+        XCTAssertEqual(Persona.karen.color[0], 0xf4 / 255.0, accuracy: 1e-9)
+        XCTAssertNotEqual(Persona.karen.color, Persona.veronica.color, "every AI has its own colour")
     }
 }
