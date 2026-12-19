@@ -4,6 +4,9 @@ import Foundation
 /// iOS 17+: the system's own microphone mute (AirPods stem press "Mute / Unmute", the Control Center mic mode) is
 /// reported to an app that uses voice processing through `AVAudioApplication`. This keeps our mute and the system's in step.
 ///
+/// Only the handler is used. The change notification also fires for our own `setInputMuted`, arriving after a quick second tap,
+/// and re-applying it undid that tap (a likely cause of "the next press does not unmute").
+///
 /// NOT verified on a device. Everything is behind `#available(iOS 17.0, *)`; on iOS 16 this class does nothing.
 final class InputMuteBridge: @unchecked Sendable {
     /// The system asked to mute / unmute the microphone. Called on the main actor.
@@ -11,7 +14,6 @@ final class InputMuteBridge: @unchecked Sendable {
     private let lock = NSLock()
     private var _callOn = false
     private var _pushing = false
-    private var observer: NSObjectProtocol?
     private var installed = false
 
     private var callOn: Bool { get { lock.lock(); defer { lock.unlock() }; return _callOn } set { lock.lock(); _callOn = newValue; lock.unlock() } }
@@ -26,12 +28,6 @@ final class InputMuteBridge: @unchecked Sendable {
                 guard let self = self, self.callOn else { return false }      // no call: nothing to mute
                 Task { @MainActor in self.onSystemChange?(muted) }
                 return true
-            }
-            // belt and braces: the notification also fires for changes we made ourselves (ignored while `pushing`)
-            observer = NotificationCenter.default.addObserver(forName: AVAudioApplication.inputMuteStateChangeNotification, object: nil, queue: .main) { [weak self] n in
-                guard let self = self, self.callOn, !self.pushing,
-                      let muted = n.userInfo?[AVAudioApplication.muteStateKey] as? Bool else { return }
-                Task { @MainActor in self.onSystemChange?(muted) }
             }
         }
     }

@@ -40,6 +40,7 @@ final class AppHolder: ObservableObject {
     let alerts = PermissionAlerts()
     private let nowPlaying = NowPlayingController()
     private let inputMute = InputMuteBridge()
+    private let callKit = CallKitBridge()
     let pip = ExecPiP()
     lazy var pipControl = PiPControl(pip: pip)
     private let network = NetworkMonitor()
@@ -60,20 +61,24 @@ final class AppHolder: ObservableObject {
         guard !started else { return }
         started = true
         let call = model.call
-        // every mute trigger ends in the call model, the single source of truth: button, earbud / headset press,
-        // lock screen, system (AirPods / Control Center) mute
-        nowPlaying.onToggleMute = { call.toggleMute() }
-        nowPlaying.onMute = { call.setMuted($0) }
+        // every mute trigger ends in the call model, the single source of truth: button, earbud / headset press (media keys
+        // or CallKit hang-up), lock screen, system (AirPods / Control Center / CallKit) mute. No earbud path ends the call:
+        // only the on-screen End button (CallModel.endCall).
+        nowPlaying.onCommand = { call.earbud($0) }
+        callKit.onCommand = { call.earbud($0) }
+        callKit.onSystemMute = { call.setMuted($0) }
         inputMute.onSystemChange = { call.setMuted($0) }
         inputMute.install()
         call.onMutedChanged = { [weak self] muted in
             self?.nowPlaying.update(muted: muted)
             self?.inputMute.push(muted)
+            self?.callKit.pushMuted(muted)
         }
         call.onActiveChanged = { [weak self] on in
             guard let self = self else { return }
             self.nowPlaying.setActive(on, muted: call.muted)
             self.inputMute.setCall(on)
+            if on { self.callKit.callStarted() } else { self.callKit.callEnded() }
         }
         // a screenshot upload that starts while the app is backgrounded (during a call) gets time to finish
         model.screenshots.runProtected = { work in

@@ -167,6 +167,19 @@ public final class CallModel: ObservableObject {
         publish()
         return muted
     }
+    /// The single entry for every earbud / headset / lock-screen / system press. Decides, applies it to the one mute state and
+    /// returns what happened. Never ends the call (an earbud hang-up becomes a toggle); only `endCall()` from the End button does.
+    @discardableResult
+    public func earbud(_ cmd: EarbudCommand, now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> EarbudDecision {
+        let d = earbudRouter.decide(cmd, callLive: canMute, now: now)
+        switch d {
+        case .toggleMute: toggleMute()
+        case .setMuted(let m): setMuted(m)
+        case .ignore, .coalesced: break
+        }
+        return d
+    }
+    private var earbudRouter = EarbudTapRouter()
     /// Earbud press / lock screen: only while a call is on.
     public var canMute: Bool { machine.phase != .idle && !machine.isBlocked }
     /// Stop Jarvis talking (the web page's interrupt button).

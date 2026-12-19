@@ -107,3 +107,34 @@ final class MuteTests: XCTestCase {
         XCTAssertFalse(app.call.muted)
     }
 }
+
+/// Earbud taps through the call model: media-key mode and call mode (hang-up) both just toggle, every time.
+@MainActor
+final class EarbudCallTests: XCTestCase {
+    func testTapsToggleEveryTimeAndNeverEndTheCall() async {
+        let rig = Rig(); let app = rig.model(); app.launch()
+        await eventually("conn") { rig.transport.count > 0 }
+        let c = rig.transport.conn(0)
+        c.pushJSON(welcomeText)
+        await eventually("call_start") { c.sent("call_start") }
+        c.pushJSON(#"{"type":"call_started"}"#)
+        await eventually("active") { app.call.isActive }
+        var changes: [Bool] = []
+        app.call.onMutedChanged = { changes.append($0) }
+        let seq: [EarbudCommand] = [.togglePlayPause, .pause, .pause, .play, .nextTrack, .previousTrack, .endCall, .endCall, .togglePlayPause]
+        for (i, cmd) in seq.enumerated() {
+            XCTAssertEqual(app.call.earbud(cmd, now: Double(i) + 1), .toggleMute)
+            XCTAssertEqual(app.call.muted, i % 2 == 0, "tap \(i + 1) \(cmd)")
+            XCTAssertTrue(app.call.isActive)
+        }
+        XCTAssertEqual(changes.count, seq.count)
+        try? await Task.sleep(nanoseconds: 100_000_000)
+        XCTAssertFalse(c.sent("call_end"), "no tap path ends the call")
+        XCTAssertEqual(rig.audio.stops, 0)
+    }
+    func testTapWithNoCallDoesNothing() async {
+        let rig = Rig(autoStart: false); let app = rig.model(); app.launch()
+        XCTAssertEqual(app.call.earbud(.endCall, now: 1), .ignore)
+        XCTAssertFalse(app.call.muted)
+    }
+}

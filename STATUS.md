@@ -1,3 +1,33 @@
+# EARBUD TAP MUTE, both modes (2026-12-19, branch `earbud-tap-mute`): logic tested on Linux, platform code NOT compiled
+
+No Mac here: `CallKitBridge`, `NowPlayingController`, `InputMuteBridge` and `JarvisTalkApp` pass `swiftc -parse` only. The routing
+logic and mute state are in JarvisCore and tested with `swift test` (130 tests green, 8 new). **Needs a Mac build + a phone before merging to main.**
+
+**One source of truth:** `CallStateMachine.muted` (via `CallModel`) drives the audio frame gate, the UI, the lock-screen card, CallKit and
+the system mute. Every earbud / system input goes through one function, `CallModel.earbud(_:)`, using `EarbudTapRouter`.
+
+**What changed**
+* Media-key mode: togglePlayPause, play, pause, nextTrack, previousTrack and stop are all a mute TOGGLE during a live call (before:
+  play=unmute, pause=mute, next/previous disabled). Reason: iOS picks play or pause from the state we published; one stale state and a
+  press never unmutes. Two commands within 0.12 s count as one press. Now Playing stays "playing" (muted shown in the card text) so
+  the app is not dropped as Now Playing while muted.
+* Call mode: new `CallKitBridge`. A live call is registered with CallKit (outgoing, no entitlement needed). A headset hang-up arrives as
+  `CXEndCallAction`; it is always failed and turned into a mute toggle. Only the on-screen End button ends the call (`callEnded()`
+  reports to CallKit without an end action). CXSetMutedCallAction is a mute request; our own mute is pushed to CallKit.
+* Unmute bug: likely cause fixed. `AVAudioApplication`'s mute notification also fired for our own `setInputMuted` and arrived after a
+  quick second tap, re-applying the old state. The notification observer is removed; CallKit echoes are dropped by `EchoGuard`.
+  (Cause found by reading, not reproduced on a device.)
+* Not touched: other call / connection logic, the Jarvis server.
+
+**Test on the phone (after a Mac build)**
+1. Call mode (earbuds that send hang-up): in a call, tap: muted, tap: unmuted, repeat 5x. The call must never end.
+2. Media-key mode (earbuds that send play/pause): same, 5 taps; also double / triple press (next / previous): each toggles, call stays up.
+3. Do 1 and 2 with the app in the foreground, then backgrounded (home screen), then phone locked in the pocket (lock card says "Jarvis call").
+4. Mute, wait 2 minutes locked, tap: must unmute. Music must not start.
+5. On-screen End button ends the call; earbud taps after that do nothing to Jarvis.
+6. Watch for: call audio dropping / route flipping when the call starts (CallKit and our audio session both activate; if so, move
+   `engine.start` into `provider(_:didActivate:)`), the green call pill in the status bar (expected, CallKit), a phone call interrupting.
+
 # ROUND 2 (2026-11-13): phases, in the owner's order
 
 No SwiftUI / UIKit / AVFoundation code from this round has been compiled or seen on a device. Logic is tested with the Swift
